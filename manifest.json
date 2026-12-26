@@ -9,6 +9,14 @@
         "imageUrl":  "https://raw.githubusercontent.com/xDafric/jellyfin-plugin-cinema/main/branding/png/icon-512.png",
         "versions":  [
                          {
+                             "version":  "1.1.74.0",
+                             "changelog":  "Music: the song download is now only in the three-dot menu of a song (also in the phone player). The extra arrow in every row and the button in the player bar are gone.",
+                             "targetAbi":  "12.4.0.0",
+                             "sourceUrl":  "https://github.com/xDafric/jellyfin-plugin-cinema/raw/main/releases/Cinema_1.1.74.0.zip",
+                             "checksum":  "ccfcfe2c580f2680337306b7179866e4",
+                             "timestamp":  "2026-12-26T13:00:00Z"
+                         },
+                         {
                              "version":  "1.1.73.0",
                              "changelog":  "Music: download button for songs. Every song row has a download arrow, the three-dot menu has a Download entry (also in the phone player) and the player bar has a button for the playing song. It uses Jellyfin's own file download and only shows for accounts that are allowed to download.",
                              "targetAbi":  "12.4.0.0",

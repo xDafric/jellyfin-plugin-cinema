@@ -142,8 +142,7 @@ function buildPlayer() {
   const bMute = h('button', { class: 'pl-btn', onclick: () => { P.audio.muted = !P.audio.muted; vol.set(P.audio.muted ? 0 : P.audio.volume); } }, ic('vol'));
   const upMute = () => bMute.replaceChildren(ic(P.audio.muted || P.audio.volume === 0 ? 'volx' : 'vol')); P.audio.addEventListener('volumechange', upMute);
   const bL = h('button', { class: 'pl-btn', onclick: toggleLyrics, 'aria-label': t('lyrics') }, ic('mic'));
-  const bDl = h('button', { class: 'pl-btn', title: t('mDownload'), 'aria-label': t('mDownload'), hidden: true, onclick: () => { const it = cur(); if (songDlOk(it)) songDownload(it); } }, ic('download')); P.subs.push(() => { bDl.hidden = !songDlOk(cur()); });
-  const right = h('div', { class: 'pl-r' }, cfg('musicLyrics') ? bL : null, bQ, bDl, connectButton(), bMute, vol);
+  const right = h('div', { class: 'pl-r' }, cfg('musicLyrics') ? bL : null, bQ, connectButton(), bMute, vol);
   const bar = h('div', { class: 'sp-player' }, left, center, right);
 
   /* mobile mini + full */
@@ -324,13 +323,12 @@ function trackList(tracks, ctx) {
   tracks.forEach((it, idx) => {
     if (ctx.discs && it.ParentIndexNumber && it.ParentIndexNumber !== lastDisc && tracks.some(x => (x.ParentIndexNumber || 1) > 1)) { lastDisc = it.ParentIndexNumber; wrap.append(h('div', { class: 'sp-disc' }, ic('note', 'ic-s'), 'Disc ' + lastDisc)); }
     const lk = it._ext ? h('button', { class: 'lk on rq', title: t('request'), onclick: async e => { e.stopPropagation(); const b = e.currentTarget; if (b.disabled) return; b.classList.add('busy'); if (await requestExtTrack(it)) doneBtn(b); else b.classList.remove('busy'); } }, ic('plus')) : trackLikeBtn(it, 'lk');
-    const dl = songDlOk(it) ? h('button', { class: 'dl', title: t('mDownload'), 'aria-label': t('mDownload'), onclick: e => { e.stopPropagation(); songDownload(it); } }, ic('download')) : null;
     const play = () => playList(tracks, idx, { ctx: ctx.id ? { id: ctx.id } : null });
     const rowEl = h('div', { class: 'sp-row' + (it._ext ? ' ext' : '') + (noAlb ? ' noalb' : '') + (cur() && cur().Id === it.Id ? ' playing' : ''), 'data-id': it.Id, ondblclick: play, onclick: () => { if (matchMedia('(pointer:coarse)').matches || innerWidth <= 800) play(); }, oncontextmenu: e => trackMenu(e, it, ctx) },
       h('div', { class: 'ix' }, h('span', { class: 'n' }, ctx.number === 'idx' ? idx + 1 : (it.IndexNumber || idx + 1)), h('div', { class: 'eq' }, h('i'), h('i'), h('i')), h('button', { class: 'pl', onclick: e => { e.stopPropagation(); (cur() && cur().Id === it.Id) ? toggle() : play(); } }, ic('play'))),
       h('div', { class: 'ti' }, ctx.noCover ? null : h('div', Object.assign({ class: 'cv' }, bg(trackImg(it, 100)))), h('div', { class: 'tx' }, h('div', { class: 'tn ell' }, it.Name), h('div', { class: 'ta ell' }, artistLinks(it), it._ext ? h('span', { class: 'xb' }, t('notOwned')) : null))),
       noAlb ? null : h('div', { class: 'al ell' }, it.AlbumId ? h('a', { href: '#/c/music/album/' + it.AlbumId }, it.Album) : (it.Album || '')),
-      h('div', { class: 'du' }, lk, dl, h('span', { class: 'tm' }, fmtTime((it.RunTimeTicks || 0) / 1e7)), h('button', { class: 'mo', onclick: e => trackMenu(e, it, ctx) }, ic('more'))));
+      h('div', { class: 'du' }, lk, h('span', { class: 'tm' }, fmtTime((it.RunTimeTicks || 0) / 1e7)), h('button', { class: 'mo', onclick: e => trackMenu(e, it, ctx) }, ic('more'))));
     if (noAlb) { /* grid has 4 cols: ix, ti, (empty spacer removed), du */ }
     wrap.append(rowEl);
   });
