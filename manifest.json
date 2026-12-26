@@ -9,6 +9,14 @@
         "imageUrl":  "https://raw.githubusercontent.com/xDafric/jellyfin-plugin-cinema/main/branding/png/icon-512.png",
         "versions":  [
                          {
+                             "version":  "1.1.75.0",
+                             "changelog":  "Music: fix the song download (the browser showed 'sign in to the website' and saved an error text). The file is now fetched with the app's login header and saved under the name the server gives it; if the server refuses, a clear message is shown.",
+                             "targetAbi":  "12.4.0.0",
+                             "sourceUrl":  "https://github.com/xDafric/jellyfin-plugin-cinema/raw/main/releases/Cinema_1.1.75.0.zip",
+                             "checksum":  "8a5135a6eaee5fc13483b280c69ec43a",
+                             "timestamp":  "2026-12-26T14:00:00Z"
+                         },
+                         {
                              "version":  "1.1.74.0",
                              "changelog":  "Music: the song download is now only in the three-dot menu of a song (also in the phone player). The extra arrow in every row and the button in the player bar are gone.",
                              "targetAbi":  "12.4.0.0",

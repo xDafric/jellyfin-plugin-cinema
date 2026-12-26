@@ -281,8 +281,16 @@ async function playlistPicker(e, it) {
 const songDlOk = it => !!it && !it._ext && !!it.Id && !(ME && ME.Policy && ME.Policy.EnableContentDownloading === false);
 async function songDownload(it) {
   try { const u = await me(); if (u.Policy && u.Policy.EnableContentDownloading === false) { toast(t('mDlOff')); return; } } catch (e) { }
-  const a = document.createElement('a'); a.href = ApiClient.getUrl('Items/' + it.Id + '/Download', { api_key: ApiClient.accessToken() }); a.setAttribute('download', ''); a.style.display = 'none'; document.body.append(a); a.click(); a.remove();
   toast(t('mDlStart') + ': ' + it.Name);
+  try {
+    /* signed in with the request header like the rest of the app: a plain link would reach the server without a login */
+    const r = await fetch(ApiClient.getUrl('Items/' + it.Id + '/Download'), { headers: hxAuthHeader() });
+    if (!r.ok) throw new Error(r.status === 401 || r.status === 403 ? t('mDlOff') : 'HTTP ' + r.status);
+    const blob = await r.blob(); const cd = r.headers.get('Content-Disposition') || '';
+    let name = (/filename\*=UTF-8''([^;]+)/i.exec(cd) || [])[1]; if (name) { try { name = decodeURIComponent(name); } catch (e) { } } else name = (/filename="?([^";]+)"?/i.exec(cd) || [])[1];
+    if (!name) { const ext = { 'audio/mpeg': 'mp3', 'audio/flac': 'flac', 'audio/x-flac': 'flac', 'audio/mp4': 'm4a', 'audio/x-m4a': 'm4a', 'audio/ogg': 'ogg', 'audio/wav': 'wav', 'audio/aac': 'aac' }[blob.type] || 'mp3'; name = [(it.Artists || [])[0], it.Name].filter(Boolean).join(' - ') + '.' + ext; }
+    const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = name; a.style.display = 'none'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 30000);
+  } catch (e) { toast(t('mDlFail') + ': ' + (e.message || e)); }
 }
 async function trackMenu(e, it, ctx) {
   e.preventDefault(); e.stopPropagation();
@@ -551,8 +559,8 @@ C.updateNPill = function () {
 
 Object.assign(TX.en, { inYourLibrary: 'In your library', allSongs: 'Show all songs' }); Object.assign(TX.de, { inYourLibrary: 'In deiner Bibliothek', allSongs: 'Alle Songs anzeigen' });
 /* ---------- lyrics (plain + time-synced, straight from Jellyfin's lyric providers / .lrc files) ---------- */
-Object.assign(TX.en, { mDownload: 'Download', mDlStart: 'Download started', mDlOff: 'Downloads are not allowed for your account.' });
-Object.assign(TX.de, { mDownload: 'Herunterladen', mDlStart: 'Download gestartet', mDlOff: 'Downloads sind für dein Konto nicht erlaubt.' });
+Object.assign(TX.en, { mDownload: 'Download', mDlStart: 'Download started', mDlOff: 'Downloads are not allowed for your account.', mDlFail: 'Download failed' });
+Object.assign(TX.de, { mDownload: 'Herunterladen', mDlStart: 'Download gestartet', mDlOff: 'Downloads sind für dein Konto nicht erlaubt.', mDlFail: 'Download fehlgeschlagen' });
 Object.assign(TX.en, { addToPl: 'Add to playlist', lyrOther: 'Other version', lyrNone: 'No other versions found', lyrBack: 'Back', lyrSyncTag: 'synced', lyrPlainTag: 'text only', lyrSave: 'Save as official lyrics', lyrSaved: 'Saved to Jellyfin', lyrSaveErr: 'Could not save (needs write access to the music folder)', lyrics: 'Lyrics', noLyrics: 'No lyrics found for this song.', lyrSynced: 'Synced', lyrPlain: 'Not synced' });
 Object.assign(TX.de, { addToPl: 'Zu Playlist hinzufügen', lyrOther: 'Andere Version', lyrNone: 'Keine weiteren Versionen gefunden', lyrBack: 'Zurück', lyrSyncTag: 'synchron', lyrPlainTag: 'nur Text', lyrSave: 'Als offiziellen Songtext speichern', lyrSaved: 'In Jellyfin gespeichert', lyrSaveErr: 'Speichern nicht möglich (Schreibzugriff auf den Musikordner nötig)', lyrics: 'Songtext', noLyrics: 'Für diesen Titel wurde kein Songtext gefunden.', lyrSynced: 'Synchronisiert', lyrPlain: 'Nicht synchronisiert' });
 /* Jellyfin's own lyric providers first; when they find nothing, look the song up on LRCLIB (through the plugin, so only title/artist/length leave the server) */
