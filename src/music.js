@@ -142,7 +142,8 @@ function buildPlayer() {
   const bMute = h('button', { class: 'pl-btn', onclick: () => { P.audio.muted = !P.audio.muted; vol.set(P.audio.muted ? 0 : P.audio.volume); } }, ic('vol'));
   const upMute = () => bMute.replaceChildren(ic(P.audio.muted || P.audio.volume === 0 ? 'volx' : 'vol')); P.audio.addEventListener('volumechange', upMute);
   const bL = h('button', { class: 'pl-btn', onclick: toggleLyrics, 'aria-label': t('lyrics') }, ic('mic'));
-  const right = h('div', { class: 'pl-r' }, cfg('musicLyrics') ? bL : null, bQ, connectButton(), bMute, vol);
+  const bDl = h('button', { class: 'pl-btn', title: t('mDownload'), 'aria-label': t('mDownload'), hidden: true, onclick: () => { const it = cur(); if (songDlOk(it)) songDownload(it); } }, ic('download')); P.subs.push(() => { bDl.hidden = !songDlOk(cur()); });
+  const right = h('div', { class: 'pl-r' }, cfg('musicLyrics') ? bL : null, bQ, bDl, connectButton(), bMute, vol);
   const bar = h('div', { class: 'sp-player' }, left, center, right);
 
   /* mobile mini + full */
@@ -277,6 +278,13 @@ async function playlistPicker(e, it) {
   const r = e.currentTarget.getBoundingClientRect(); const pls = (await loadLibrary()).playlists;
   openMenu(r.left, r.bottom + 4, [{ icon: 'plus', label: t('newPl'), fn: () => promptName(t('newPl'), async n => { await createPlaylist(n, [it.Id]); toast(t('added')); }) }, '-'].concat(pls.slice(0, 14).map(p => ({ icon: 'list', label: p.Name, fn: () => addToPlaylist(p.Id, [it.Id]) }))));
 }
+/* download a song: Jellyfin's own file download, allowed only for accounts with the download permission */
+const songDlOk = it => !!it && !it._ext && !!it.Id && !(ME && ME.Policy && ME.Policy.EnableContentDownloading === false);
+async function songDownload(it) {
+  try { const u = await me(); if (u.Policy && u.Policy.EnableContentDownloading === false) { toast(t('mDlOff')); return; } } catch (e) { }
+  const a = document.createElement('a'); a.href = ApiClient.getUrl('Items/' + it.Id + '/Download', { api_key: ApiClient.accessToken() }); a.setAttribute('download', ''); a.style.display = 'none'; document.body.append(a); a.click(); a.remove();
+  toast(t('mDlStart') + ': ' + it.Name);
+}
 async function trackMenu(e, it, ctx) {
   e.preventDefault(); e.stopPropagation();
   const x = e.clientX || (e.target.getBoundingClientRect().left), y = e.clientY || (e.target.getBoundingClientRect().bottom);
@@ -284,6 +292,7 @@ async function trackMenu(e, it, ctx) {
   const ent = [{ icon: 'queue', label: t('addQ'), fn: () => addQueue([it]) }, { icon: 'next', label: t('playNext'), fn: () => addQueue([it], true) }, '-',
     { icon: 'plus', label: t('newPl'), fn: () => promptName(t('newPl'), async n => { const r = await createPlaylist(n, [it.Id]); toast(t('added')); }) }].concat(pls.slice(0, 12).map(p => ({ icon: 'list', label: p.Name, fn: () => addToPlaylist(p.Id, [it.Id]) })));
   ent.push('-', { icon: ud(it).IsFavorite ? 'heartOn' : 'heart', label: ud(it).IsFavorite ? t('unlike') : t('like'), fn: () => likeTrack(it) });
+  if (songDlOk(it)) ent.push({ icon: 'download', label: t('mDownload'), fn: () => songDownload(it) });
   if (it.AlbumId) ent.push({ icon: 'lib', label: t('goAlbum'), fn: () => go('#/c/music/album/' + it.AlbumId) });
   if ((it.ArtistItems || [])[0]) ent.push({ icon: 'user', label: t('goArtist'), fn: () => go('#/c/music/artist/' + it.ArtistItems[0].Id) });
   if (ctx && ctx.playlistId && it.PlaylistItemId) ent.push('-', { icon: 'close', label: t('rmPl'), fn: async () => { await ApiClient.ajax({ type: 'DELETE', url: ApiClient.getUrl('Playlists/' + ctx.playlistId + '/Items', { entryIds: it.PlaylistItemId }) }); toast(''); route(); } });
@@ -315,12 +324,13 @@ function trackList(tracks, ctx) {
   tracks.forEach((it, idx) => {
     if (ctx.discs && it.ParentIndexNumber && it.ParentIndexNumber !== lastDisc && tracks.some(x => (x.ParentIndexNumber || 1) > 1)) { lastDisc = it.ParentIndexNumber; wrap.append(h('div', { class: 'sp-disc' }, ic('note', 'ic-s'), 'Disc ' + lastDisc)); }
     const lk = it._ext ? h('button', { class: 'lk on rq', title: t('request'), onclick: async e => { e.stopPropagation(); const b = e.currentTarget; if (b.disabled) return; b.classList.add('busy'); if (await requestExtTrack(it)) doneBtn(b); else b.classList.remove('busy'); } }, ic('plus')) : trackLikeBtn(it, 'lk');
+    const dl = songDlOk(it) ? h('button', { class: 'dl', title: t('mDownload'), 'aria-label': t('mDownload'), onclick: e => { e.stopPropagation(); songDownload(it); } }, ic('download')) : null;
     const play = () => playList(tracks, idx, { ctx: ctx.id ? { id: ctx.id } : null });
     const rowEl = h('div', { class: 'sp-row' + (it._ext ? ' ext' : '') + (noAlb ? ' noalb' : '') + (cur() && cur().Id === it.Id ? ' playing' : ''), 'data-id': it.Id, ondblclick: play, onclick: () => { if (matchMedia('(pointer:coarse)').matches || innerWidth <= 800) play(); }, oncontextmenu: e => trackMenu(e, it, ctx) },
       h('div', { class: 'ix' }, h('span', { class: 'n' }, ctx.number === 'idx' ? idx + 1 : (it.IndexNumber || idx + 1)), h('div', { class: 'eq' }, h('i'), h('i'), h('i')), h('button', { class: 'pl', onclick: e => { e.stopPropagation(); (cur() && cur().Id === it.Id) ? toggle() : play(); } }, ic('play'))),
       h('div', { class: 'ti' }, ctx.noCover ? null : h('div', Object.assign({ class: 'cv' }, bg(trackImg(it, 100)))), h('div', { class: 'tx' }, h('div', { class: 'tn ell' }, it.Name), h('div', { class: 'ta ell' }, artistLinks(it), it._ext ? h('span', { class: 'xb' }, t('notOwned')) : null))),
       noAlb ? null : h('div', { class: 'al ell' }, it.AlbumId ? h('a', { href: '#/c/music/album/' + it.AlbumId }, it.Album) : (it.Album || '')),
-      h('div', { class: 'du' }, lk, h('span', { class: 'tm' }, fmtTime((it.RunTimeTicks || 0) / 1e7)), h('button', { class: 'mo', onclick: e => trackMenu(e, it, ctx) }, ic('more'))));
+      h('div', { class: 'du' }, lk, dl, h('span', { class: 'tm' }, fmtTime((it.RunTimeTicks || 0) / 1e7)), h('button', { class: 'mo', onclick: e => trackMenu(e, it, ctx) }, ic('more'))));
     if (noAlb) { /* grid has 4 cols: ix, ti, (empty spacer removed), du */ }
     wrap.append(rowEl);
   });
@@ -543,6 +553,8 @@ C.updateNPill = function () {
 
 Object.assign(TX.en, { inYourLibrary: 'In your library', allSongs: 'Show all songs' }); Object.assign(TX.de, { inYourLibrary: 'In deiner Bibliothek', allSongs: 'Alle Songs anzeigen' });
 /* ---------- lyrics (plain + time-synced, straight from Jellyfin's lyric providers / .lrc files) ---------- */
+Object.assign(TX.en, { mDownload: 'Download', mDlStart: 'Download started', mDlOff: 'Downloads are not allowed for your account.' });
+Object.assign(TX.de, { mDownload: 'Herunterladen', mDlStart: 'Download gestartet', mDlOff: 'Downloads sind für dein Konto nicht erlaubt.' });
 Object.assign(TX.en, { addToPl: 'Add to playlist', lyrOther: 'Other version', lyrNone: 'No other versions found', lyrBack: 'Back', lyrSyncTag: 'synced', lyrPlainTag: 'text only', lyrSave: 'Save as official lyrics', lyrSaved: 'Saved to Jellyfin', lyrSaveErr: 'Could not save (needs write access to the music folder)', lyrics: 'Lyrics', noLyrics: 'No lyrics found for this song.', lyrSynced: 'Synced', lyrPlain: 'Not synced' });
 Object.assign(TX.de, { addToPl: 'Zu Playlist hinzufügen', lyrOther: 'Andere Version', lyrNone: 'Keine weiteren Versionen gefunden', lyrBack: 'Zurück', lyrSyncTag: 'synchron', lyrPlainTag: 'nur Text', lyrSave: 'Als offiziellen Songtext speichern', lyrSaved: 'In Jellyfin gespeichert', lyrSaveErr: 'Speichern nicht möglich (Schreibzugriff auf den Musikordner nötig)', lyrics: 'Songtext', noLyrics: 'Für diesen Titel wurde kein Songtext gefunden.', lyrSynced: 'Synchronisiert', lyrPlain: 'Nicht synchronisiert' });
 /* Jellyfin's own lyric providers first; when they find nothing, look the song up on LRCLIB (through the plugin, so only title/artist/length leave the server) */
