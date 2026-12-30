@@ -83,7 +83,7 @@ public class ConnectController : ControllerBase
 
         var d = h.Devs.Values.Where(x => x.State?["item"] is JsonObject).OrderByDescending(x => x.State!["playing"]?.GetValue<bool>() ?? false).ThenByDescending(x => x.StateAt).FirstOrDefault();
         var it = d?.State?["item"];
-        return it is null ? null : new JsonObject { ["name"] = it["name"]?.GetValue<string>(), ["artist"] = it["artist"]?.GetValue<string>(), ["playing"] = d!.State!["playing"]?.GetValue<bool>() ?? false };
+        return it is null ? null : new JsonObject { ["id"] = it["id"]?.GetValue<string>(), ["name"] = it["name"]?.GetValue<string>(), ["artist"] = it["artist"]?.GetValue<string>(), ["playing"] = d!.State!["playing"]?.GetValue<bool>() ?? false };
     }
 
     /// <summary>Adds songs to the queue of the device that plays for this user (the playing device, else the preferred one).</summary>

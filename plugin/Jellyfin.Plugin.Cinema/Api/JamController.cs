@@ -326,6 +326,23 @@ public class JamController : ControllerBase
         return s.Length is >= 16 and <= 64 && j.Guests.TryGetValue(s, out var g) && !g.Kicked ? g : null;
     }
 
+    private const string HiddenTag = "hidden";
+
+    /// <summary>What carries the tag "hidden" anywhere in the library. Guests of a jam must never learn about any of it.</summary>
+    private (HashSet<Guid> Ids, HashSet<string> Artists) Hidden()
+    {
+        var all = _lib!.GetItemList(new InternalItemsQuery { Tags = new[] { HiddenTag }, Recursive = true });
+        return (all.Select(x => x.Id).ToHashSet(), all.OfType<MusicArtist>().Select(x => x.Name).ToHashSet(StringComparer.OrdinalIgnoreCase));
+    }
+
+    /// <summary>A song is hidden by its own tag, by that of its album or a folder above it, or by that of one of its artists.</summary>
+    private static bool IsHidden(Audio song, (HashSet<Guid> Ids, HashSet<string> Artists) hidden)
+    {
+        bool Marked(BaseItem x) => hidden.Ids.Contains(x.Id) || (x.Tags?.Contains(HiddenTag, StringComparer.OrdinalIgnoreCase) ?? false);
+        return Marked(song) || song.GetParents().Any(Marked)
+            || (song.Artists ?? Array.Empty<string>()).Concat(song.AlbumArtists ?? Array.Empty<string>()).Any(hidden.Artists.Contains);
+    }
+
     private IActionResult Secure(IActionResult r)
     {
         Response.Headers["Cache-Control"] = "no-store";
@@ -382,6 +399,13 @@ public class JamController : ControllerBase
         }
 
         var now = ConnectController.NowOf(j.Host);
+        // what the host plays is shown to guests, unless it is hidden
+        if (now is not null && _lib is not null && Guid.TryParse(now["id"]?.GetValue<string>(), out var playing) && _lib.GetItemById(playing) is Audio song && IsHidden(song, Hidden()))
+        {
+            now = null;
+        }
+
+        now?.Remove("id");
         JsonArray q;
         lock (j.Lock)
         {
@@ -425,9 +449,11 @@ public class JamController : ControllerBase
             return Secure(Content("[]", "application/json"));
         }
 
-        var res = _lib.GetItemList(new InternalItemsQuery(user) { SearchTerm = q, IncludeItemTypes = new[] { BaseItemKind.Audio }, Limit = 20, Recursive = true, IsVirtualItem = false });
+        // ask for more than are shown: hidden songs are sorted out afterwards
+        var res = _lib.GetItemList(new InternalItemsQuery(user) { SearchTerm = q, IncludeItemTypes = new[] { BaseItemKind.Audio }, Limit = 60, Recursive = true, IsVirtualItem = false });
+        var hidden = Hidden();
         var arr = new JsonArray();
-        foreach (var it in res.OfType<Audio>().Take(20))
+        foreach (var it in res.OfType<Audio>().Where(x => !IsHidden(x, hidden)).Take(20))
         {
             arr.Add(new JsonObject { ["id"] = it.Id.ToString("N"), ["name"] = it.Name, ["artist"] = string.Join(", ", it.Artists ?? Array.Empty<string>()), ["album"] = it.Album ?? string.Empty });
         }
@@ -461,7 +487,7 @@ public class JamController : ControllerBase
             return Secure(StatusCode(429));
         }
 
-        if (_lib is null || _users is null || !Guid.TryParse(id, out var gid) || _lib.GetItemById(gid) is not Audio a || !Guid.TryParse(j.Host, out var hg) || _users.GetUserById(hg) is not { } host || !a.IsVisible(host))
+        if (_lib is null || _users is null || !Guid.TryParse(id, out var gid) || _lib.GetItemById(gid) is not Audio a || !Guid.TryParse(j.Host, out var hg) || _users.GetUserById(hg) is not { } host || !a.IsVisible(host) || IsHidden(a, Hidden()))
         {
             return Secure(BadRequest());
         }
