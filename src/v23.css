@@ -220,3 +220,12 @@ html * { scrollbar-width: thin; }
 .wp-chat { position: absolute; left: 18px; bottom: 120px; z-index: 30; display: flex; flex-direction: column; gap: 5px; max-width: min(380px, 60%); pointer-events: none; }
 .wp-l { padding: 6px 12px; border-radius: 14px; background: rgba(0,0,0,.55); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); font-size: 14px; color: #fff; animation: wpin .25s ease-out; overflow-wrap: anywhere; } .wp-l b { margin-right: 4px; color: #ff8a90; } .wp-l.sys { font-size: 12.5px; color: #ccc; }
 @keyframes wpin { from { opacity: 0; transform: translateY(8px); } }
+/* own order of the playlists */
+.sp-liblist { position: relative; }
+.sp-liblist.po-on { user-select: none; -webkit-user-select: none; }
+.sp-liblist.po-on .sp-li { cursor: grabbing; transition: transform .2s cubic-bezier(.2,.8,.2,1); }
+.sp-liblist.po-on .sp-li:not(.po-drag):hover { background: none; }
+#cx-sp .sp-li.po-drag { z-index: 5; background: #2c2c30; box-shadow: 0 10px 28px rgba(0,0,0,.55); transition: none; }
+#cx-sp .sp-li.po-drag.po-drop { transition: transform .16s cubic-bezier(.2,.8,.2,1); }
+#cx-sp .sp-li.po-drag .li-play { opacity: 0; }
+#cx-sp .sp-li { -webkit-touch-callout: none; }

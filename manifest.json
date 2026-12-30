@@ -9,6 +9,14 @@
         "imageUrl":  "https://raw.githubusercontent.com/xDafric/jellyfin-plugin-cinema/main/branding/png/icon-512.png",
         "versions":  [
                          {
+                             "version":  "1.1.77.0",
+                             "changelog":  "Music: put your playlists in your own order. Drag them in the sidebar (touch: hold first), use the menu (right click) with 'Move to the top', or Alt+Up/Down. Liked Songs can be moved too. The order is saved for your account and used on all devices.",
+                             "targetAbi":  "12.4.0.0",
+                             "sourceUrl":  "https://github.com/xDafric/jellyfin-plugin-cinema/raw/main/releases/Cinema_1.1.77.0.zip",
+                             "checksum":  "a63f75396d3dd89138c04cd2b3d33848",
+                             "timestamp":  "2026-12-30T15:00:00Z"
+                         },
+                         {
                              "version":  "1.1.76.0",
                              "changelog":  "Music: playlists imported from files (m3u, for example synced by Aurral) are shown again. Jellyfin does not mark them as music, so the music app left them out.",
                              "targetAbi":  "12.4.0.0",

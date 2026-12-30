@@ -37,6 +37,7 @@ ${r('osdskin.js')}
 ${r('homerows.js')}
 ${r('musicx.js')}
 ${r('music2.js')}
+${r('plorder.js')}
 ${r('music.js')}
 ${r('qr.js')}
 ${r('connect.js')}

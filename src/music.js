@@ -314,7 +314,7 @@ async function loadLibrary(force) {
     items({ IncludeItemTypes: 'Playlist', SortBy: 'SortName' }),
     items({ IncludeItemTypes: 'MusicAlbum', SortBy: 'SortName', Limit: 600, Fields: F_BASE + ',AlbumArtist' }),
     api('Artists/AlbumArtists', { userId: uid(), SortBy: 'SortName', Limit: 400, Fields: 'PrimaryImageAspectRatio', ImageTypeLimit: 1, EnableImageTypes: 'Primary' })]);
-  C.libCache = { playlists: pl.Items.filter(p => p.MediaType !== 'Video'), albums: al.Items, artists: ar.Items };
+  C.libCache = { playlists: poSort(pl.Items.filter(p => p.MediaType !== 'Video'), p => p.Id), albums: al.Items, artists: ar.Items };
   return C.libCache;
 }
 const tracksOf = (parentQuery) => items(Object.assign({ IncludeItemTypes: 'Audio', Fields: AUD_F }, parentQuery)).then(r => r.Items);
@@ -372,7 +372,10 @@ function buildSP() {
   async function fillLib() {
     const lib = await loadLibrary(); const hash = location.hash; libList.replaceChildren();
     const li = (o) => h('button', { class: 'sp-li' + (o.round ? ' round' : '') + (hash.includes(o.id) ? ' on' : ''), 'data-id': o.id, onclick: () => go(o.href) }, h('div', Object.assign({ class: 'art' + (o.cls ? ' ' + o.cls : '') }, bg(o.img)), h('span', { class: 'li-play', role: 'button', 'aria-label': t('play'), onclick: e => { e.stopPropagation(); playLibItem(o); } }, ic('play')), o.img || o.cls ? (o.cls ? ic('heartOn') : null) : h('span', { class: 'cv-ph' }, ic(o.round ? 'user' : 'note'))), h('div', {}, h('div', { class: 'nm ell' }, o.name), h('div', { class: 'sb ell' }, o.sub)));
-    if (libTab === 'playlists') { libList.append(li({ id: 'liked', name: t('liked'), sub: t('playlist'), href: '#/c/music/liked', cls: 'liked-art' })); lib.playlists.forEach(p => libList.append(li({ id: p.Id, name: p.Name, sub: t('playlist') + (p.ChildCount ? ' · ' + p.ChildCount : ''), img: imgUrl(p, 'Primary', 100), href: '#/c/music/playlist/' + p.Id }))); }
+    if (libTab === 'playlists') poLists(lib).forEach(p => {
+      const el = p.Id === 'liked' ? li({ id: 'liked', name: t('liked'), sub: t('playlist'), href: '#/c/music/liked', cls: 'liked-art' }) : li({ id: p.Id, name: p.Name, sub: t('playlist') + (p.ChildCount ? ' · ' + p.ChildCount : ''), img: imgUrl(p, 'Primary', 100), href: '#/c/music/playlist/' + p.Id });
+      libList.append(el); poDrag(libList, el);
+    });
     if (libTab === 'albums') lib.albums.slice(0, 300).forEach(a => libList.append(li({ id: a.Id, name: a.Name, sub: [t('album1'), a.AlbumArtist].filter(Boolean).join(' · '), img: imgUrl(a, 'Primary', 100), href: '#/c/music/album/' + a.Id })));
     if (libTab === 'artists') lib.artists.slice(0, 300).forEach(a => libList.append(li({ id: a.Id, name: a.Name, sub: t('artist'), img: imgUrl(a, 'Primary', 100), round: true, href: '#/c/music/artist/' + a.Id })));
   }
@@ -472,7 +475,8 @@ async function mHome(n) {
 }
 async function mLibrary(n) {
   const lib = await loadLibrary(); n.append(h('div', { class: 'sp-greet' }, t('library')));
-  const g = h('div', { class: 'sp-grid' }, [h('div', { class: 'sp-tile', onclick: () => go('#/c/music/liked') }, h('div', { class: 'cv liked-art' }, ic('heartOn', 'ic-l')), h('div', { class: 'nm' }, t('liked')))].concat(lib.playlists.map(plTile), lib.albums.slice(0, 60).map(albumTile)));
+  const lists = poLists(lib).map(p => { const el = p.Id === 'liked' ? h('div', { class: 'sp-tile', onclick: () => go('#/c/music/liked') }, h('div', { class: 'cv liked-art' }, ic('heartOn', 'ic-l')), h('div', { class: 'nm' }, t('liked'))) : plTile(p); el.addEventListener('contextmenu', e => poMenu(e, p.Id)); return el; });
+  const g = h('div', { class: 'sp-grid' }, lists.concat(lib.albums.slice(0, 60).map(albumTile)));
   n.append(g);
 }
 async function mSearch(n, q) {
