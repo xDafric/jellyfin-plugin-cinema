@@ -160,7 +160,7 @@ function itemHash(it) {
     case 'Person': return '#/c/person/' + it.Id;
     case 'MusicAlbum': return '#/c/music/album/' + it.Id;
     case 'MusicArtist': return '#/c/music/artist/' + it.Id;
-    case 'Playlist': return it.MediaType === 'Audio' ? '#/c/music/playlist/' + it.Id : '#/c/item/' + it.Id;
+    case 'Playlist': return it.MediaType !== 'Video' ? '#/c/music/playlist/' + it.Id : '#/c/item/' + it.Id;
     case 'Audio': return it.AlbumId ? '#/c/music/album/' + it.AlbumId : null;
     default: return null;
   }
@@ -5159,10 +5159,11 @@ async function trackMenu(e, it, ctx) {
 async function loadLibrary(force) {
   if (C.libCache && !force) return C.libCache;
   const [pl, al, ar] = await Promise.all([
-    items({ IncludeItemTypes: 'Playlist', MediaTypes: 'Audio', SortBy: 'SortName' }),
+    /* no MediaTypes here: Jellyfin leaves the type of imported playlist files (m3u) at 'Unknown' */
+    items({ IncludeItemTypes: 'Playlist', SortBy: 'SortName' }),
     items({ IncludeItemTypes: 'MusicAlbum', SortBy: 'SortName', Limit: 600, Fields: F_BASE + ',AlbumArtist' }),
     api('Artists/AlbumArtists', { userId: uid(), SortBy: 'SortName', Limit: 400, Fields: 'PrimaryImageAspectRatio', ImageTypeLimit: 1, EnableImageTypes: 'Primary' })]);
-  C.libCache = { playlists: pl.Items.filter(p => p.MediaType === 'Audio' || p.MediaType == null), albums: al.Items, artists: ar.Items };
+  C.libCache = { playlists: pl.Items.filter(p => p.MediaType !== 'Video'), albums: al.Items, artists: ar.Items };
   return C.libCache;
 }
 const tracksOf = (parentQuery) => items(Object.assign({ IncludeItemTypes: 'Audio', Fields: AUD_F }, parentQuery)).then(r => r.Items);
@@ -5339,7 +5340,7 @@ async function mSearch(n, q) {
   if (top) { const tp = h('div', { class: 'sp-top1' + (top.round ? ' round' : ''), onclick: () => go(top.href) }, h('div', Object.assign({ class: 'cv' }, bg(top.img))), h('b', { class: 'ell' }, top.name), h('span', {}, top.sub), h('button', { class: 'pbtn show', onclick: async e => { e.stopPropagation(); const x = await top.play(); if (x.length) playList(x, 0); } }, ic('play'))); tp.querySelector('.pbtn').style.bottom = '20px'; res.append(h('div', {}, h('h2', { style: 'margin-top:0' }, t('top1')), tp)); }
   if (tr.Items.length) res.append(h('div', {}, h('h2', { style: 'margin-top:0' }, t('songs')), trackList(tr.Items.slice(0, 4), { noAlbum: true, noHeader: true, number: 'idx' })));
   $$('.sp-th', res).forEach(x => x.remove());
-  n.append(res, shelf(t('artists'), ar.Items.map(artistTile)), shelf(t('albums'), al.Items.map(albumTile)), shelf(t('playlists'), pl.Items.map(plTile)));
+  n.append(res, shelf(t('artists'), ar.Items.map(artistTile)), shelf(t('albums'), al.Items.map(albumTile)), shelf(t('playlists'), pl.Items.filter(p => p.MediaType !== 'Video').map(plTile)));
   if (tr.Items.length > 4) { const sec = h('section', {}, h('h2', {}, t('songs'))); sec.append(trackList(tr.Items.slice(4), { number: 'idx' })); n.append(sec); }
 }
 function pageHead(n, o) {

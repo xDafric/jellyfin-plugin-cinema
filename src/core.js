@@ -108,7 +108,7 @@ function itemHash(it) {
     case 'Person': return '#/c/person/' + it.Id;
     case 'MusicAlbum': return '#/c/music/album/' + it.Id;
     case 'MusicArtist': return '#/c/music/artist/' + it.Id;
-    case 'Playlist': return it.MediaType === 'Audio' ? '#/c/music/playlist/' + it.Id : '#/c/item/' + it.Id;
+    case 'Playlist': return it.MediaType !== 'Video' ? '#/c/music/playlist/' + it.Id : '#/c/item/' + it.Id;
     case 'Audio': return it.AlbumId ? '#/c/music/album/' + it.AlbumId : null;
     default: return null;
   }

@@ -9,6 +9,14 @@
         "imageUrl":  "https://raw.githubusercontent.com/xDafric/jellyfin-plugin-cinema/main/branding/png/icon-512.png",
         "versions":  [
                          {
+                             "version":  "1.1.76.0",
+                             "changelog":  "Music: playlists imported from files (m3u, for example synced by Aurral) are shown again. Jellyfin does not mark them as music, so the music app left them out.",
+                             "targetAbi":  "12.4.0.0",
+                             "sourceUrl":  "https://github.com/xDafric/jellyfin-plugin-cinema/raw/main/releases/Cinema_1.1.76.0.zip",
+                             "checksum":  "d0ad60792939247202b142335f42e315",
+                             "timestamp":  "2026-12-30T14:00:00Z"
+                         },
+                         {
                              "version":  "1.1.75.0",
                              "changelog":  "Music: fix the song download (the browser showed 'sign in to the website' and saved an error text). The file is now fetched with the app's login header and saved under the name the server gives it; if the server refuses, a clear message is shown.",
                              "targetAbi":  "12.4.0.0",
