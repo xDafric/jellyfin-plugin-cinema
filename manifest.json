@@ -9,6 +9,14 @@
         "imageUrl":  "https://raw.githubusercontent.com/xDafric/jellyfin-plugin-cinema/main/branding/png/icon-512.png",
         "versions":  [
                          {
+                             "version":  "1.1.78.0",
+                             "changelog":  "Jam: guests can no longer find, add or see songs tagged hidden.",
+                             "targetAbi":  "12.4.0.0",
+                             "sourceUrl":  "https://github.com/xDafric/jellyfin-plugin-cinema/raw/main/releases/Cinema_1.1.78.0.zip",
+                             "checksum":  "8cecbe3972456bc801278bb30e17ffd0",
+                             "timestamp":  "2026-12-30T21:32:22Z"
+                         },
+                         {
                              "version":  "1.1.77.0",
                              "changelog":  "Music: put your playlists in your own order. Drag them in the sidebar (touch: hold first), use the menu (right click) with 'Move to the top', or Alt+Up/Down. Liked Songs can be moved too. The order is saved for your account and used on all devices.",
                              "targetAbi":  "12.4.0.0",
